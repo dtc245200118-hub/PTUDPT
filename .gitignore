@@ -1,0 +1,27 @@
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+*.cache
+TestResults/
+publish/
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local databases & env overrides
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+.env
+!.env.example
+
+# Logs
+logs/
+*.log

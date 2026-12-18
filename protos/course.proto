@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+option csharp_namespace = "StudyPortal.Grpc.Course";
+
+package studyportal.course.v1;
+
+service CourseGrpc {
+  rpc GetCourses (GetCoursesRequest) returns (GetCoursesResponse);
+  rpc GetCourseById (GetCourseByIdRequest) returns (CourseReply);
+  rpc GetCourseByCode (GetCourseByCodeRequest) returns (CourseReply);
+  rpc GetCoursesByIds (GetCoursesByIdsRequest) returns (GetCoursesResponse);
+  rpc CreateCourse (CreateCourseRequest) returns (CourseReply);
+  rpc UpdateCourseCapacity (UpdateCourseCapacityRequest) returns (CourseReply);
+}
+
+message CourseMessage {
+  int32 id = 1;
+  string course_code = 2;
+  string title = 3;
+  int32 credits = 4;
+  string department = 5;
+  string instructor = 6;
+  string semester_offered = 7;
+  int32 max_capacity = 8;
+  string description = 9;
+  bool is_active = 10;
+}
+
+message GetCoursesRequest {
+  string semester = 1;
+  string department = 2;
+  string keyword = 3;
+  optional bool is_active = 4;
+  repeated string fields = 5;
+}
+
+message GetCourseByIdRequest {
+  int32 id = 1;
+}
+
+message GetCourseByCodeRequest {
+  string course_code = 1;
+}
+
+message GetCoursesByIdsRequest {
+  repeated int32 ids = 1;
+}
+
+message GetCoursesResponse {
+  repeated CourseMessage courses = 1;
+}
+
+message CourseReply {
+  CourseMessage course = 1;
+}
+
+message CreateCourseRequest {
+  string course_code = 1;
+  string title = 2;
+  int32 credits = 3;
+  string department = 4;
+  string instructor = 5;
+  string semester_offered = 6;
+  int32 max_capacity = 7;
+  string description = 8;
+  bool is_active = 9;
+}
+
+message UpdateCourseCapacityRequest {
+  string course_code = 1;
+  int32 max_capacity = 2;
+}

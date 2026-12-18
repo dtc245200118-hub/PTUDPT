@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+option csharp_namespace = "StudyPortal.Grpc.Student";
+
+package studyportal.student.v1;
+
+service StudentGrpc {
+  rpc GetStudents (GetStudentsRequest) returns (GetStudentsResponse);
+  rpc GetStudentById (GetStudentByIdRequest) returns (StudentReply);
+  rpc GetStudentByCode (GetStudentByCodeRequest) returns (StudentReply);
+  rpc GetStudentsByIds (GetStudentsByIdsRequest) returns (GetStudentsResponse);
+
+  rpc GetEnrollments (GetEnrollmentsRequest) returns (GetEnrollmentsResponse);
+  rpc GetEnrollmentsByStudentIds (GetEnrollmentsByStudentIdsRequest) returns (GetEnrollmentsResponse);
+  rpc GetEnrollmentsByCourseIds (GetEnrollmentsByCourseIdsRequest) returns (GetEnrollmentsResponse);
+
+  rpc CreateStudent (CreateStudentRequest) returns (StudentReply);
+  rpc CreateEnrollment (CreateEnrollmentRequest) returns (EnrollmentReply);
+  rpc UpdateEnrollmentGrade (UpdateEnrollmentGradeRequest) returns (EnrollmentReply);
+  rpc UpdateEnrollmentStatus (UpdateEnrollmentStatusRequest) returns (EnrollmentReply);
+}
+
+message StudentMessage {
+  int32 id = 1;
+  string student_code = 2;
+  string full_name = 3;
+  string email = 4;
+  string major = 5;
+  int32 cohort_year = 6;
+  string academic_status = 7;
+}
+
+message EnrollmentMessage {
+  int32 id = 1;
+  int32 student_id = 2;
+  int32 course_id = 3;
+  string course_code = 4;
+  string semester = 5;
+  string status = 6;
+  optional double midterm_score = 7;
+  optional double final_score = 8;
+  optional double total_score = 9;
+  optional double grade_point = 10;
+  string letter_grade = 11;
+  string enrolled_at = 12;
+}
+
+message GetStudentsRequest {
+  string major = 1;
+  string academic_status = 2;
+  string keyword = 3;
+  repeated string fields = 4;
+}
+
+message GetStudentByIdRequest {
+  int32 id = 1;
+}
+
+message GetStudentByCodeRequest {
+  string student_code = 1;
+}
+
+message GetStudentsByIdsRequest {
+  repeated int32 ids = 1;
+}
+
+message GetStudentsResponse {
+  repeated StudentMessage students = 1;
+}
+
+message StudentReply {
+  StudentMessage student = 1;
+}
+
+message GetEnrollmentsRequest {
+  string student_code = 1;
+  string course_code = 2;
+  string semester = 3;
+  string status = 4;
+}
+
+message GetEnrollmentsByStudentIdsRequest {
+  repeated int32 student_ids = 1;
+  string semester = 2;
+  string course_code = 3;
+  string status = 4;
+}
+
+message GetEnrollmentsByCourseIdsRequest {
+  repeated int32 course_ids = 1;
+  string semester = 2;
+  string status = 3;
+}
+
+message GetEnrollmentsResponse {
+  repeated EnrollmentMessage enrollments = 1;
+}
+
+message EnrollmentReply {
+  EnrollmentMessage enrollment = 1;
+}
+
+message CreateStudentRequest {
+  string student_code = 1;
+  string full_name = 2;
+  string email = 3;
+  string major = 4;
+  int32 cohort_year = 5;
+  string academic_status = 6;
+}
+
+message CreateEnrollmentRequest {
+  string student_code = 1;
+  int32 course_id = 2;
+  string course_code = 3;
+  string semester = 4;
+}
+
+message UpdateEnrollmentGradeRequest {
+  int32 enrollment_id = 1;
+  double midterm_score = 2;
+  double final_score = 3;
+}
+
+message UpdateEnrollmentStatusRequest {
+  int32 enrollment_id = 1;
+  string status = 2;
+}
