@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
+    <PackageReference Include="Grpc.AspNetCore.HealthChecks" Version="2.85.0" />
+    <PackageReference Include="HotChocolate.AspNetCore" Version="15.1.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="..\..\protos\student.proto" GrpcServices="Client" Link="Protos\student.proto" />
+    <Protobuf Include="..\..\protos\course.proto" GrpcServices="Client" Link="Protos\course.proto" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StudyPortal.Shared\StudyPortal.Shared.csproj" />
+  </ItemGroup>
+</Project>
