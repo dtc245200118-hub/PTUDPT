@@ -15,6 +15,7 @@ publish/
 Thumbs.db
 
 # Local databases & env overrides
+local-db/
 *.db
 *.db-shm
 *.db-wal

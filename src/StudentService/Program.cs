@@ -28,8 +28,6 @@ builder.Services.AddGrpc(options =>
     options.Interceptors.Add<ServerCorrelationInterceptor>();
 });
 builder.Services.AddGrpcReflection();
-builder.Services.AddHealthChecks()
-    .AddCheck<StudentDatabaseHealthCheck>("student-db");
 builder.Services.AddGrpcHealthChecks()
     .AddCheck<StudentDatabaseHealthCheck>("student-db");
 

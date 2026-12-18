@@ -1,0 +1,134 @@
+services:
+  student-db:
+    image: postgres:17-alpine
+    container_name: studyportal-student-db
+    environment:
+      POSTGRES_DB: ${STUDENT_DB_NAME:-studentdb}
+      POSTGRES_USER: ${STUDENT_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${STUDENT_DB_PASSWORD:-postgres}
+    volumes:
+      - student_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${STUDENT_DB_USER:-postgres} -d ${STUDENT_DB_NAME:-studentdb}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - studyportal-net
+    restart: unless-stopped
+
+  course-db:
+    image: postgres:17-alpine
+    container_name: studyportal-course-db
+    environment:
+      POSTGRES_DB: ${COURSE_DB_NAME:-coursedb}
+      POSTGRES_USER: ${COURSE_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${COURSE_DB_PASSWORD:-postgres}
+    volumes:
+      - course_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${COURSE_DB_USER:-postgres} -d ${COURSE_DB_NAME:-coursedb}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - studyportal-net
+    restart: unless-stopped
+
+  student-service:
+    build:
+      context: .
+      dockerfile: src/StudentService/Dockerfile
+    container_name: studyportal-student-service
+    depends_on:
+      student-db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: PostgreSQL
+      ConnectionStrings__StudentDb: "Host=student-db;Port=5432;Database=${STUDENT_DB_NAME:-studentdb};Username=${STUDENT_DB_USER:-postgres};Password=${STUDENT_DB_PASSWORD:-postgres}"
+      Kestrel__Endpoints__Grpc__Url: "http://0.0.0.0:5001"
+      Kestrel__Endpoints__Grpc__Protocols: "Http2"
+      Kestrel__Endpoints__Http__Url: "http://0.0.0.0:5101"
+      Kestrel__Endpoints__Http__Protocols: "Http1"
+    ports:
+      - "${STUDENT_GRPC_PORT:-5001}:5001"
+      - "5101:5101"
+    networks:
+      - studyportal-net
+    restart: unless-stopped
+
+  course-service:
+    build:
+      context: .
+      dockerfile: src/CourseService/Dockerfile
+    container_name: studyportal-course-service
+    depends_on:
+      course-db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: PostgreSQL
+      ConnectionStrings__CourseDb: "Host=course-db;Port=5432;Database=${COURSE_DB_NAME:-coursedb};Username=${COURSE_DB_USER:-postgres};Password=${COURSE_DB_PASSWORD:-postgres}"
+      Kestrel__Endpoints__Grpc__Url: "http://0.0.0.0:5002"
+      Kestrel__Endpoints__Grpc__Protocols: "Http2"
+      Kestrel__Endpoints__Http__Url: "http://0.0.0.0:5102"
+      Kestrel__Endpoints__Http__Protocols: "Http1"
+    ports:
+      - "${COURSE_GRPC_PORT:-5002}:5002"
+      - "5102:5102"
+    networks:
+      - studyportal-net
+    restart: unless-stopped
+
+  graphql-gateway:
+    build:
+      context: .
+      dockerfile: src/GraphQlGateway/Dockerfile
+    container_name: studyportal-graphql-gateway
+    depends_on:
+      student-service:
+        condition: service_healthy
+      course-service:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Services__StudentGrpcUrl: "http://student-service:5001"
+      Services__CourseGrpcUrl: "http://course-service:5002"
+      GrpcClient__TimeoutSeconds: "${GRPC_TIMEOUT_SECONDS:-4}"
+      GrpcClient__MaxRetries: "${GRPC_MAX_RETRIES:-2}"
+      GrpcClient__RetryBaseDelayMs: "150"
+      Kestrel__Endpoints__Http__Url: "http://0.0.0.0:5080"
+      Kestrel__Endpoints__Http__Protocols: "Http1"
+    ports:
+      - "${GRAPHQL_GATEWAY_PORT:-5080}:5080"
+    networks:
+      - studyportal-net
+    restart: unless-stopped
+
+  web-client:
+    build:
+      context: .
+      dockerfile: src/WebClient/Dockerfile
+    container_name: studyportal-web-client
+    depends_on:
+      graphql-gateway:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Services__GraphQlGatewayUrl: "http://graphql-gateway:5080"
+      Kestrel__Endpoints__Http__Url: "http://0.0.0.0:5000"
+      Kestrel__Endpoints__Http__Protocols: "Http1"
+    ports:
+      - "${WEB_CLIENT_PORT:-5000}:5000"
+    networks:
+      - studyportal-net
+    restart: unless-stopped
+
+networks:
+  studyportal-net:
+    driver: bridge
+
+volumes:
+  student_db_data:
+  course_db_data:
