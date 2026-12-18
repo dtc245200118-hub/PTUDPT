@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyPortal GraphQL Gateway - Đề tài 19</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">GQL</div>
+      <div>
+        <h1>Cổng Tra Cứu Dữ Liệu Học Tập (GraphQL + gRPC)</h1>
+        <p class="subtitle">Đề tài 19 • Client → GraphQL API (POST /graphql) → Student Service &amp; Course Service</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <div class="health-pill" id="pill-gateway">Gateway: ...</div>
+      <div class="health-pill" id="pill-student">StudentService: ...</div>
+      <div class="health-pill" id="pill-course">CourseService: ...</div>
+      <button class="btn btn-secondary btn-sm" id="btn-refresh-health" type="button">Kiểm tra kết nối</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="explorer" type="button">1. Tra cứu &amp; Chọn trường (Field Selection)</button>
+      <button class="tab" data-tab="nested" type="button">2. Truy vấn lồng nhau &amp; Tổng hợp 2 Service</button>
+      <button class="tab" data-tab="mutations" type="button">3. Mutations (Cập nhật dữ liệu)</button>
+      <button class="tab" data-tab="playground" type="button">4. Playground &amp; Kiểm thử lỗi gRPC</button>
+    </nav>
+
+    <!-- TAB 1: FIELD SELECTION EXPLORER -->
+    <section class="tab-panel active" id="tab-explorer">
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <h2>Cấu hình truy vấn &amp; Chọn trường trả về</h2>
+            <div class="entity-switch">
+              <button class="chip active" data-entity="students" type="button">Sinh viên (students)</button>
+              <button class="chip" data-entity="courses" type="button">Học phần (courses)</button>
+              <button class="chip" data-entity="enrollments" type="button">Đăng ký (enrollments)</button>
+            </div>
+          </div>
+
+          <div class="filters-box" id="explorer-filters"></div>
+
+          <div class="fields-section">
+            <div class="fields-title">
+              <span>Chọn chính xác các field GraphQL cần lấy:</span>
+              <div class="inline-actions">
+                <button class="link-btn" id="btn-select-all-fields" type="button">Chọn tất cả</button>
+                <button class="link-btn" id="btn-select-minimal-fields" type="button">Tối giản</button>
+              </div>
+            </div>
+            <div class="field-checkboxes" id="explorer-fields"></div>
+          </div>
+
+          <div class="actions-row">
+            <button class="btn btn-primary" id="btn-run-explorer" type="button">Thực thi GraphQL Query</button>
+            <span class="meta-text" id="explorer-meta"></span>
+          </div>
+        </div>
+
+        <div class="card code-card">
+          <div class="card-header">
+            <h2>Query gửi tới <code>POST /graphql</code></h2>
+            <button class="btn btn-secondary btn-sm" id="btn-open-in-playground" type="button">Mở trong Playground</button>
+          </div>
+          <pre class="code-block" id="explorer-query-preview"></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Kết quả dữ liệu (chỉ chứa đúng các field đã chọn)</h2>
+          <span class="meta-text" id="explorer-count"></span>
+        </div>
+        <div class="table-wrap" id="explorer-table"></div>
+        <details class="raw-details">
+          <summary>Xem JSON thô từ GraphQL API</summary>
+          <pre class="code-block" id="explorer-json"></pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 2: NESTED & CROSS-SERVICE AGGREGATION -->
+    <section class="tab-panel" id="tab-nested">
+      <div class="card">
+        <div class="card-header">
+          <h2>Truy vấn lồng nhau &amp; Tổng hợp dữ liệu từ Student Service + Course Service</h2>
+        </div>
+        <div class="form-row">
+          <label>
+            Mã sinh viên (StudentCode)
+            <input type="text" id="nested-student-code" value="SV001" placeholder="VD: SV001, SV002..." />
+          </label>
+          <label>
+            Lọc học kỳ (Semester)
+            <select id="nested-semester">
+              <option value="">Tất cả học kỳ</option>
+              <option value="2025-2026-1">2025-2026-1</option>
+              <option value="2025-2026-2">2025-2026-2</option>
+              <option value="2026-2027-1">2026-2027-1</option>
+            </select>
+          </label>
+          <label>
+            Lọc trạng thái (Status)
+            <select id="nested-status">
+              <option value="">Tất cả trạng thái</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="ENROLLED">Enrolled</option>
+              <option value="DROPPED">Dropped</option>
+              <option value="FAILED">Failed</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions-row wrap">
+          <button class="btn btn-primary" id="btn-run-nested-student" type="button">
+            Truy vấn lồng nhau: Student → Enrollments → Course
+          </button>
+          <button class="btn btn-accent" id="btn-run-summary" type="button">
+            Tổng hợp bảng điểm &amp; GPA (Student + Course Service)
+          </button>
+          <button class="btn btn-secondary" id="btn-run-semester-overview" type="button">
+            Tổng quan học kỳ (2 Services)
+          </button>
+        </div>
+      </div>
+
+      <div id="nested-visual-result"></div>
+
+      <div class="grid-two">
+        <div class="card code-card">
+          <h3>GraphQL Query</h3>
+          <pre class="code-block" id="nested-query-preview"></pre>
+        </div>
+        <div class="card code-card">
+          <h3>Raw Response (JSON)</h3>
+          <pre class="code-block" id="nested-json"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MUTATIONS -->
+    <section class="tab-panel" id="tab-mutations">
+      <div class="grid-two">
+        <div class="card">
+          <h2>Đăng ký học phần (<code>enrollStudent</code>)</h2>
+          <p class="hint">Điều phối qua 2 service: kiểm tra tồn tại &amp; sĩ số tại CourseService + StudentService, sau đó tạo đăng ký tại StudentService.</p>
+          <form id="form-enroll" class="stack-form">
+            <label>Mã sinh viên <input type="text" name="studentCode" value="SV002" required /></label>
+            <label>Mã học phần <input type="text" name="courseCode" value="IT4210" required /></label>
+            <label>Học kỳ
+              <select name="semester">
+                <option value="2026-2027-1">2026-2027-1</option>
+                <option value="2025-2026-2">2025-2026-2</option>
+                <option value="2025-2026-1">2025-2026-1</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Thực hiện Đăng ký (Mutation)</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Cập nhật điểm (<code>updateEnrollmentGrade</code>)</h2>
+          <p class="hint">Cập nhật điểm giữa kỳ (40%) và cuối kỳ (60%), tự động tính điểm tổng kết, điểm chữ và GPA hệ 4.</p>
+          <form id="form-grade" class="stack-form">
+            <label>Enrollment ID <input type="number" name="enrollmentId" value="4" min="1" required /></label>
+            <div class="form-row">
+              <label>Điểm giữa kỳ <input type="number" name="midtermScore" value="8.5" step="0.1" min="0" max="10" required /></label>
+              <label>Điểm cuối kỳ <input type="number" name="finalScore" value="9.0" step="0.1" min="0" max="10" required /></label>
+            </div>
+            <button class="btn btn-primary" type="submit">Cập nhật điểm (Mutation)</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Cập nhật trạng thái đăng ký (<code>updateEnrollmentStatus</code>)</h2>
+          <form id="form-status" class="stack-form">
+            <label>Enrollment ID <input type="number" name="enrollmentId" value="4" min="1" required /></label>
+            <label>Trạng thái
+              <select name="status">
+                <option value="Enrolled">Enrolled</option>
+                <option value="Completed">Completed</option>
+                <option value="Dropped">Dropped</option>
+                <option value="Failed">Failed</option>
+              </select>
+            </label>
+            <button class="btn btn-secondary" type="submit">Cập nhật trạng thái</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Thêm sinh viên (<code>createStudent</code>) / học phần (<code>createCourse</code>)</h2>
+          <form id="form-create-student" class="stack-form">
+            <div class="form-row">
+              <label>Mã SV <input type="text" name="studentCode" placeholder="SV009" required /></label>
+              <label>Khóa <input type="number" name="cohortYear" value="2024" required /></label>
+            </div>
+            <label>Họ tên <input type="text" name="fullName" placeholder="Nguyễn Văn An" required /></label>
+            <div class="form-row">
+              <label>Email <input type="email" name="email" placeholder="an.nv24009@ictu.edu.vn" required /></label>
+              <label>Ngành <input type="text" name="major" value="Kỹ thuật phần mềm" required /></label>
+            </div>
+            <button class="btn btn-accent" type="submit">Tạo sinh viên mới</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card code-card">
+        <div class="card-header">
+          <h2>Kết quả Mutation</h2>
+          <span class="meta-text" id="mutation-meta"></span>
+        </div>
+        <div class="grid-two">
+          <pre class="code-block" id="mutation-query-preview">// Chưa thực thi mutation nào</pre>
+          <pre class="code-block" id="mutation-json">// Kết quả JSON sẽ hiển thị tại đây</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PLAYGROUND & FAULT TOLERANCE -->
+    <section class="tab-panel" id="tab-playground">
+      <div class="card">
+        <div class="card-header">
+          <h2>Kịch bản kiểm thử nhanh &amp; Ánh xạ lỗi gRPC → GraphQL</h2>
+        </div>
+        <div class="actions-row wrap">
+          <button class="btn btn-secondary btn-sm" data-preset="notFound" type="button">Lỗi NotFound (SV999)</button>
+          <button class="btn btn-secondary btn-sm" data-preset="validation" type="button">Lỗi Validation (Điểm 12.5)</button>
+          <button class="btn btn-secondary btn-sm" data-preset="partial" type="button">Kiểm thử Partial Data khi CourseService dừng</button>
+          <button class="btn btn-secondary btn-sm" data-preset="courseNested" type="button">Lồng nhau ngược: Course → Enrollments → Student</button>
+          <button class="btn btn-secondary btn-sm" data-preset="aggregate" type="button">Tổng hợp Student + Course</button>
+        </div>
+      </div>
+
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <h2>GraphQL Query / Mutation</h2>
+            <button class="btn btn-primary btn-sm" id="btn-run-playground" type="button">Chạy truy vấn (Ctrl+Enter)</button>
+          </div>
+          <textarea id="playground-query" class="code-editor" rows="14"></textarea>
+          <label class="var-label">
+            Variables (JSON)
+            <textarea id="playground-vars" class="code-editor" rows="4">{}</textarea>
+          </label>
+        </div>
+
+        <div class="card code-card">
+          <div class="card-header">
+            <h2>Phản hồi từ <code>POST /graphql</code></h2>
+            <span class="meta-text" id="playground-meta"></span>
+          </div>
+          <pre class="code-block tall" id="playground-json"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
