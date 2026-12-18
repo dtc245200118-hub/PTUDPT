@@ -6,6 +6,8 @@ Tài liệu này mô tả chi tiết kiến trúc phân tán, sơ đồ giao ti�
 
 ## 1. Sơ đồ kiến trúc phân tán (Container & Network)
 
+![Kiến trúc tổng thể hệ thống StudyPortal GraphQL & gRPC](images/system-architecture.jpg)
+
 ```mermaid
 flowchart LR
     Client["Web Client / GraphQL Client\n(Port 5000)"] -->|"HTTP POST /graphql\n(X-Correlation-Id)"| Gateway["GraphQlGateway\nASP.NET Core Minimal API + HotChocolate\n(Port 5080)"]

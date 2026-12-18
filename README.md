@@ -6,14 +6,9 @@ Hệ thống cổng tra cứu dữ liệu học tập sử dụng **GraphQL (Hot
 
 ## 1. Kiến trúc tổng thể
 
-```
-WebClient (Port 5000)
-   │  HTTP POST /graphql (hoặc proxy /api/graphql)
-   ▼
-GraphQlGateway (Port 5080, ASP.NET Core Minimal API + HotChocolate)
-   ├── gRPC (HTTP/2, Port 5001) ──▶ StudentService (gRPC + HTTP Health 5101) ──▶ Student DB (PostgreSQL / SQLite)
-   └── gRPC (HTTP/2, Port 5002) ──▶ CourseService  (gRPC + HTTP Health 5102) ──▶ Course DB  (PostgreSQL / SQLite)
-```
+![Kiến trúc tổng thể hệ thống StudyPortal GraphQL & gRPC](docs/images/system-architecture.jpg)
+
+> *Sơ đồ kiến trúc 4 tầng trong mạng Docker `studyportal-net`: `WebClient` (Port 5000) → `GraphQlGateway` (`POST /graphql`, Port 5080) → `StudentService` (gRPC `:5001`) & `CourseService` (gRPC `:5002`) → `Student DB` & `Course DB` độc lập.*
 
 ### Các thành phần trong hệ thống
 - **`src/StudentService`**: Microservice quản lý `Students` và `Enrollments` (đăng ký học phần, điểm giữa kỳ, cuối kỳ, điểm tổng kết, GPA hệ 4, điểm chữ). Giao tiếp qua hợp đồng `protos/student.proto`.
