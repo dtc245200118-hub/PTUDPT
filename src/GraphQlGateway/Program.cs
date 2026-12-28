@@ -21,6 +21,10 @@ var studentGrpcUrl = builder.Configuration["Services:StudentGrpcUrl"]
 var courseGrpcUrl = builder.Configuration["Services:CourseGrpcUrl"]
     ?? throw new InvalidOperationException("Services:CourseGrpcUrl is not configured.");
 
+// HotChocolate tự tắt introspection khi không chạy ở môi trường Development (ví dụ trong Docker),
+// khiến GraphQL IDE và các công cụ client không đọc được schema. Bật/tắt qua cấu hình.
+var enableIntrospection = builder.Configuration.GetValue("GraphQL:EnableIntrospection", true);
+
 builder.Services.AddSingleton<ICorrelationAccessor, CorrelationAccessor>();
 builder.Services.AddTransient<CorrelationClientInterceptor>();
 builder.Services.AddScoped<GrpcExecutor>();
@@ -86,6 +90,7 @@ builder.Services
     .AddDataLoader<EnrollmentsByStudentIdDataLoader>()
     .AddDataLoader<EnrollmentsByCourseIdDataLoader>()
     .AddErrorFilter<GrpcErrorFilter>()
+    .DisableIntrospection(!enableIntrospection)
     .ModifyRequestOptions(opt => opt.IncludeExceptionDetails = false);
 
 var app = builder.Build();

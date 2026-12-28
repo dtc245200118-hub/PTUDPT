@@ -98,6 +98,7 @@ services:
       GrpcClient__TimeoutSeconds: "${GRPC_TIMEOUT_SECONDS:-4}"
       GrpcClient__MaxRetries: "${GRPC_MAX_RETRIES:-2}"
       GrpcClient__RetryBaseDelayMs: "150"
+      GraphQL__EnableIntrospection: "${GRAPHQL_ENABLE_INTROSPECTION:-true}"
       Kestrel__Endpoints__Http__Url: "http://0.0.0.0:5080"
       Kestrel__Endpoints__Http__Protocols: "Http1"
     ports:
