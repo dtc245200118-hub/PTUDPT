@@ -8,6 +8,7 @@ public sealed class GrpcClientOptions
     public int TimeoutSeconds { get; set; } = 4;
     public int MaxRetries { get; set; } = 2;
     public int RetryBaseDelayMs { get; set; } = 120;
+    public int MaxReconnectBackoffMs { get; set; } = 1000;
 }
 
 public sealed class GrpcExecutor(

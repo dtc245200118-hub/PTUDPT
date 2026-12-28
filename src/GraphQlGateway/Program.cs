@@ -6,6 +6,7 @@ using GraphQlGateway.GraphQL.Types;
 using GraphQlGateway.Middleware;
 using GraphQlGateway.Services;
 using Grpc.Health.V1;
+using Grpc.Net.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using StudyPortal.Grpc.Course;
@@ -25,6 +26,16 @@ var courseGrpcUrl = builder.Configuration["Services:CourseGrpcUrl"]
 // khiến GraphQL IDE và các công cụ client không đọc được schema. Bật/tắt qua cấu hình.
 var enableIntrospection = builder.Configuration.GetValue("GraphQL:EnableIntrospection", true);
 
+// Mặc định kênh gRPC giãn dần thời gian chờ nối lại (tối đa 120 giây) khi service nội bộ dừng lâu,
+// nên sau khi service chạy lại Gateway vẫn báo lỗi thêm một lúc. Giới hạn lại để nối lại nhanh.
+var grpcClientOptions = builder.Configuration.GetSection("GrpcClient").Get<GrpcClientOptions>() ?? new GrpcClientOptions();
+var reconnectBackoff = TimeSpan.FromMilliseconds(Math.Max(100, grpcClientOptions.MaxReconnectBackoffMs));
+void ConfigureReconnect(GrpcChannelOptions channel)
+{
+    channel.InitialReconnectBackoff = reconnectBackoff;
+    channel.MaxReconnectBackoff = reconnectBackoff;
+}
+
 builder.Services.AddSingleton<ICorrelationAccessor, CorrelationAccessor>();
 builder.Services.AddTransient<CorrelationClientInterceptor>();
 builder.Services.AddScoped<GrpcExecutor>();
@@ -33,22 +44,22 @@ builder.Services.AddScoped<AcademicAggregatorService>();
 builder.Services.AddGrpcClient<StudentGrpc.StudentGrpcClient>(o =>
 {
     o.Address = new Uri(studentGrpcUrl);
-}).AddInterceptor<CorrelationClientInterceptor>();
+}).ConfigureChannel(ConfigureReconnect).AddInterceptor<CorrelationClientInterceptor>();
 
 builder.Services.AddGrpcClient<CourseGrpc.CourseGrpcClient>(o =>
 {
     o.Address = new Uri(courseGrpcUrl);
-}).AddInterceptor<CorrelationClientInterceptor>();
+}).ConfigureChannel(ConfigureReconnect).AddInterceptor<CorrelationClientInterceptor>();
 
 builder.Services.AddGrpcClient<Health.HealthClient>("StudentHealth", o =>
 {
     o.Address = new Uri(studentGrpcUrl);
-});
+}).ConfigureChannel(ConfigureReconnect);
 
 builder.Services.AddGrpcClient<Health.HealthClient>("CourseHealth", o =>
 {
     o.Address = new Uri(courseGrpcUrl);
-});
+}).ConfigureChannel(ConfigureReconnect);
 
 builder.Services.AddHealthChecks()
     .Add(new HealthCheckRegistration(
