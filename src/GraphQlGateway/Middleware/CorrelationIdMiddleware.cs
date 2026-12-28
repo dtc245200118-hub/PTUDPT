@@ -21,10 +21,7 @@ public sealed class CorrelationIdMiddleware(
             return Task.CompletedTask;
         });
 
-        using var scope = logger.BeginScope(new Dictionary<string, object>
-        {
-            ["CorrelationId"] = correlationId
-        });
+        using var scope = logger.BeginScope("CorrelationId:{CorrelationId}", correlationId);
 
         await next(context);
     }

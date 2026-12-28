@@ -20,11 +20,7 @@ public sealed class ServerCorrelationInterceptor(ILogger<ServerCorrelationInterc
             correlationId = Guid.NewGuid().ToString("N")[..12];
         }
 
-        using var scope = logger.BeginScope(new Dictionary<string, object>
-        {
-            ["CorrelationId"] = correlationId,
-            ["GrpcMethod"] = context.Method
-        });
+        using var scope = logger.BeginScope("CorrelationId:{CorrelationId}", correlationId);
 
         logger.LogInformation("Handling gRPC call {GrpcMethod} [CorrelationId={CorrelationId}]", context.Method, correlationId);
         return await continuation(request, context);
