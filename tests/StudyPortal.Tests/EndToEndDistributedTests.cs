@@ -532,6 +532,61 @@ public sealed class EndToEndDistributedTests(DistributedClusterFixture cluster)
     }
 
     [Fact]
+    public async Task AggregationFieldsOnLists_ShouldResolveForEveryItemWithoutSelectingParentFields()
+    {
+        // Parent chỉ chọn mã; field tổng hợp vẫn phải có đủ dữ liệu của cả hai service.
+        var (root, _) = await PostGraphQlAsync(
+            cluster.GatewayHttpClient,
+            "graphql",
+            """
+            query {
+              students {
+                studentCode
+                academicSummary { fullName major registeredCredits }
+              }
+              courses {
+                courseCode
+                enrollmentStats { title maxCapacity remainingSeats }
+              }
+              enrollments(studentCode: "SV001", semester: "2025-2026-1") {
+                enrolledAt
+              }
+            }
+            """);
+
+        Assert.False(root.TryGetProperty("errors", out _));
+        var data = root.GetProperty("data");
+
+        var students = data.GetProperty("students");
+        Assert.True(students.GetArrayLength() >= 8);
+        Assert.All(students.EnumerateArray(), s =>
+        {
+            var summary = s.GetProperty("academicSummary");
+            Assert.False(string.IsNullOrWhiteSpace(summary.GetProperty("fullName").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(summary.GetProperty("major").GetString()));
+        });
+
+        var sv001 = students.EnumerateArray()
+            .First(s => s.GetProperty("studentCode").GetString() == "SV001")
+            .GetProperty("academicSummary");
+        Assert.Equal("Nguyễn Minh Anh", sv001.GetProperty("fullName").GetString());
+        Assert.True(sv001.GetProperty("registeredCredits").GetInt32() >= 15);
+
+        var courses = data.GetProperty("courses");
+        Assert.True(courses.GetArrayLength() >= 8);
+        Assert.All(courses.EnumerateArray(), c =>
+        {
+            var stats = c.GetProperty("enrollmentStats");
+            Assert.False(string.IsNullOrWhiteSpace(stats.GetProperty("title").GetString()));
+            Assert.True(stats.GetProperty("maxCapacity").GetInt32() > 0);
+        });
+
+        // Thời điểm đăng ký được lưu theo UTC và phải trả về đúng UTC trên mọi loại database.
+        Assert.All(data.GetProperty("enrollments").EnumerateArray(), e =>
+            Assert.EndsWith("Z", e.GetProperty("enrolledAt").GetString()));
+    }
+
+    [Fact]
     public async Task WebClient_ShouldServePortalAndProxyGraphQlRequests()
     {
         var html = await cluster.WebClientHttpClient.GetStringAsync("/");
@@ -616,26 +671,40 @@ public sealed class EndToEndDistributedTests(DistributedClusterFixture cluster)
         }
         finally
         {
-            // 4. Restart CourseService and verify immediate automatic recovery
+            // 4. Restart CourseService and verify automatic recovery
             await cluster.RestartCourseServiceAsync();
         }
 
-        var (recoveredRoot, _) = await PostGraphQlAsync(
-            cluster.GatewayHttpClient,
-            "graphql",
-            """
-            query {
-              student(studentCode: "SV001") {
-                studentCode
-                enrollments(semester: "2025-2026-1") {
-                  course {
-                    courseCode
-                    title
+        // Gateway thử nối lại kênh gRPC theo chu kỳ GrpcClient:MaxReconnectBackoffMs (1 giây),
+        // nên truy vấn có thể còn lỗi trong khoảnh khắc đầu; phải phục hồi trong vài giây.
+        JsonElement recoveredRoot;
+        var recoveryDeadline = DateTime.UtcNow.AddSeconds(5);
+        while (true)
+        {
+            (recoveredRoot, _) = await PostGraphQlAsync(
+                cluster.GatewayHttpClient,
+                "graphql",
+                """
+                query {
+                  student(studentCode: "SV001") {
+                    studentCode
+                    enrollments(semester: "2025-2026-1") {
+                      course {
+                        courseCode
+                        title
+                      }
+                    }
                   }
                 }
-              }
+                """);
+
+            if (!recoveredRoot.TryGetProperty("errors", out _) || DateTime.UtcNow >= recoveryDeadline)
+            {
+                break;
             }
-            """);
+
+            await Task.Delay(200);
+        }
 
         Assert.False(recoveredRoot.TryGetProperty("errors", out _));
         var recoveredCourse = recoveredRoot
