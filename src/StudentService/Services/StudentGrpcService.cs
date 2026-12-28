@@ -492,7 +492,8 @@ public sealed class StudentGrpcService(
             Semester = entity.Semester,
             Status = entity.Status,
             LetterGrade = entity.LetterGrade ?? string.Empty,
-            EnrolledAt = entity.EnrolledAt.ToString("O")
+            // Luôn lưu theo UTC; SQLite đọc lên mất Kind nên phải gắn lại để không bị hiểu thành giờ địa phương.
+            EnrolledAt = DateTime.SpecifyKind(entity.EnrolledAt, DateTimeKind.Utc).ToString("O")
         };
 
         if (entity.MidtermScore.HasValue)
