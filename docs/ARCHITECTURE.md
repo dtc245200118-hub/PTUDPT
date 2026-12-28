@@ -48,6 +48,7 @@ sequenceDiagram
 ### Điểm nổi bật về GraphQL Field Selection & Batching
 1. **Không gọi thừa service**: Nếu client chỉ truy vấn `students { studentCode fullName }` mà không yêu cầu `enrollments` hay `academicSummary`, `GraphQlGateway` chỉ gọi `StudentService.GetStudents` (kèm danh sách `fields` đã chọn) và **không phát sinh bất kỳ cuộc gọi gRPC nào tới `CourseService`**.
 2. **Giải quyết bài toán N+1**: Thay vì lặp qua từng sinh viên hoặc từng lượt đăng ký để gọi `GetCourseById` nhiều lần, `CourseByIdDataLoader` và `EnrollmentsByStudentIdDataLoader` gom tất cả khóa trong cùng chu kỳ thực thi thành **một RPC batch duy nhất** (`GetCoursesByIds` / `GetEnrollmentsByStudentIds`).
+3. **Field tổng hợp cũng được batch**: `Student.academicSummary` và `Course.enrollmentStats` dùng lại chính các DataLoader trên, nên `students { academicSummary { ... } }` với 8 sinh viên chỉ phát sinh 4 lời gọi gRPC (`GetStudents`, `GetStudentsByIds`, `GetEnrollmentsByStudentIds`, `GetCoursesByIds`) thay vì 25 lời gọi nếu tổng hợp riêng cho từng sinh viên.
 
 ---
 
@@ -100,4 +101,4 @@ Mọi lỗi đều đi qua `GrpcErrorFilter` (`IErrorFilter`) để ẩn chi ti�
   - Các truy vấn chỉ dùng dữ liệu `StudentService` vẫn trả về thành công 100%.
   - Truy vấn lồng nhau sang `course` vẫn trả về **Partial Data** cho phần `Student` và `Enrollment`, chỉ field `course` nhận giá trị `null` kèm lỗi `DOWNSTREAM_UNAVAILABLE` ở mảng `errors`.
   - Endpoint `GET /health` của `GraphQlGateway` chuyển sang trạng thái `Degraded` (HTTP 200 kèm chi tiết từng downstream) để giám sát dễ dàng.
-  - Khi `CourseService` khởi động lại, `GrpcClientFactory` tự phục hồi kết nối và các request kế tiếp hoạt động bình thường.
+  - Khi `CourseService` khởi động lại, Gateway tự nối lại kênh gRPC trong khoảng 1 giây (`GrpcClient:MaxReconnectBackoffMs`; mặc định của gRPC là giãn dần tới 120 giây) và các request kế tiếp hoạt động bình thường.

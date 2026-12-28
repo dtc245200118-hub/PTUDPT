@@ -55,10 +55,10 @@ Hệ thống cổng tra cứu dữ liệu học tập cho phép client truy vấ
 
 ## 3. Cơ chế kỹ thuật nổi bật
 
-- **Phòng tránh N+1 Query qua gRPC**: Sử dụng 4 DataLoader (`CourseByIdDataLoader`, `StudentByIdDataLoader`, `EnrollmentsByStudentIdDataLoader`, `EnrollmentsByCourseIdDataLoader`) gom các khóa truy vấn trong cùng chu kỳ thực thi thành một lời gọi gRPC batch (`GetCoursesByIds`, `GetStudentsByIds`, `GetEnrollmentsByStudentIds`, `GetEnrollmentsByCourseIds`).
+- **Phòng tránh N+1 Query qua gRPC**: Sử dụng 4 DataLoader (`CourseByIdDataLoader`, `StudentByIdDataLoader`, `EnrollmentsByStudentIdDataLoader`, `EnrollmentsByCourseIdDataLoader`) gom các khóa truy vấn trong cùng chu kỳ thực thi thành một lời gọi gRPC batch (`GetCoursesByIds`, `GetStudentsByIds`, `GetEnrollmentsByStudentIds`, `GetEnrollmentsByCourseIds`). Hai field tổng hợp `Student.academicSummary` và `Course.enrollmentStats` cũng đi qua các DataLoader này: `students { academicSummary { ... } }` với 8 sinh viên chỉ tốn 4 lời gọi gRPC thay vì 25.
 - **Tối ưu gọi service theo Field Selection**: Khi client chỉ yêu cầu `students { studentCode fullName }`, `GraphQlGateway` chỉ gọi `StudentService.GetStudents` (với danh sách trường đã chọn) và **không phát sinh cuộc gọi gRPC nào tới `CourseService`**.
 - **Truy vết phân tán (Correlation ID)**: `CorrelationIdMiddleware` tạo/nhận header `X-Correlation-Id`, gắn vào logging scope và truyền qua metadata `x-correlation-id` của gRPC sang `ServerCorrelationInterceptor` tại các service downstream.
-- **Chịu lỗi & Phục hồi**: `GrpcExecutor` áp dụng timeout cấu hình (`GrpcClient:TimeoutSeconds`) và retry ngắn cho tác vụ đọc khi gặp lỗi tạm thời (`Unavailable`, `DeadlineExceeded`). Các trường liên kết chéo được khai báo nullable để giữ nguyên dữ liệu hợp lệ (**Partial Data**) khi một service dừng.
+- **Chịu lỗi & Phục hồi**: `GrpcExecutor` áp dụng timeout cấu hình (`GrpcClient:TimeoutSeconds`) và retry ngắn cho tác vụ đọc khi gặp lỗi tạm thời (`Unavailable`, `DeadlineExceeded`). Kênh gRPC được giới hạn thời gian chờ nối lại (`GrpcClient:MaxReconnectBackoffMs`, mặc định 1 giây thay cho mức tối đa 120 giây của gRPC) để Gateway nối lại nhanh sau khi service nội bộ chạy lại. Các trường liên kết chéo được khai báo nullable để giữ nguyên dữ liệu hợp lệ (**Partial Data**) khi một service dừng.
 
 ---
 
@@ -79,7 +79,7 @@ Hệ thống cổng tra cứu dữ liệu học tập cho phép client truy vấ
 │   ├── GraphQlGateway/             # Minimal API + HotChocolate GraphQL + DataLoaders + ErrorFilter + Dockerfile
 │   └── WebClient/                  # Minimal API + Web Portal UI (HTML/CSS/JS) + Dockerfile
 ├── tests/
-│   └── StudyPortal.Tests/          # 9 Unit tests + 6 Integration tests khởi chạy đủ 4 service thật
+│   └── StudyPortal.Tests/          # 9 Unit tests + 7 Integration tests khởi chạy đủ 4 service thật
 └── docs/
     ├── ARCHITECTURE.md             # Tài liệu thiết kế chi tiết & sơ đồ Mermaid cho báo cáo
     └── images/
@@ -163,6 +163,8 @@ Toàn bộ URL, cổng, chuỗi kết nối DB và tham số retry đều đư�
 | `Services__GraphQlGatewayUrl` | `http://graphql-gateway:5080` | Địa chỉ `GraphQlGateway` cho `WebClient` |
 | `GrpcClient__TimeoutSeconds` | `4` | Timeout mỗi lời gọi gRPC từ Gateway |
 | `GrpcClient__MaxRetries` | `2` | Số lần retry tối đa với lỗi tạm thời khi đọc dữ liệu |
+| `GrpcClient__MaxReconnectBackoffMs` | `1000` | Thời gian chờ tối đa giữa các lần Gateway thử nối lại kênh gRPC tới service đang dừng |
+| `GraphQL__EnableIntrospection` | `true` | Cho phép GraphQL IDE và công cụ client đọc schema; đặt `false` để khóa lại (HotChocolate mặc định tắt khi không ở `Development`) |
 
 ---
 
@@ -174,7 +176,7 @@ dotnet test StudyPortal.sln --verbosity normal
 
 Bộ test trong `tests/StudyPortal.Tests` bao gồm:
 - **9 Unit Tests**: kiểm tra quy đổi điểm (`GradeCalculator`) và logic tính GPA/tín chỉ/thống kê sĩ số (`AcademicAggregatorService`).
-- **6 Integration Tests (End-to-End)**: tự động cấp phát cổng động, khởi chạy cả 4 binary (`StudentService`, `CourseService`, `GraphQlGateway`, `WebClient`), kiểm chứng chọn field, truy vấn lồng nhau 2 chiều, bộ lọc, tổng hợp liên service, mutations, ánh xạ lỗi gRPC, và dừng/khởi động lại `CourseService` để kiểm chứng cơ chế chịu lỗi.
+- **7 Integration Tests (End-to-End)**: tự động cấp phát cổng động, khởi chạy cả 4 binary (`StudentService`, `CourseService`, `GraphQlGateway`, `WebClient`), kiểm chứng chọn field, truy vấn lồng nhau 2 chiều, bộ lọc, tổng hợp liên service (kể cả field tổng hợp trên danh sách), mutations, ánh xạ lỗi gRPC, và dừng/khởi động lại `CourseService` để kiểm chứng cơ chế chịu lỗi.
 
 ---
 
@@ -357,4 +359,4 @@ mutation {
    ```bash
    docker compose start course-service
    ```
-   Gateway tự phục hồi kết nối ngay ở truy vấn tiếp theo mà không cần khởi động lại bất kỳ container nào khác.
+   Gateway tự nối lại trong khoảng 1 giây sau khi `CourseService` sẵn sàng (cấu hình bằng `GrpcClient__MaxReconnectBackoffMs`), không cần khởi động lại bất kỳ container nào khác.
