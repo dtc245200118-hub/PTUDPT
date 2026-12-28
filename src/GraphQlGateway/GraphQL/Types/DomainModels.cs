@@ -52,11 +52,50 @@ public sealed class Student
     }
 
     [GraphQLDescription("Tổng hợp kết quả học tập (tín chỉ, GPA hệ 4 & hệ 10, xếp loại) kết hợp từ Student Service và Course Service.")]
-    public Task<StudentAcademicSummary?> GetAcademicSummaryAsync(
+    public async Task<StudentAcademicSummary?> GetAcademicSummaryAsync(
         string? semester,
-        [Service] AcademicAggregatorService aggregator,
-        CancellationToken cancellationToken) =>
-        aggregator.GetStudentAcademicSummaryOptionalAsync(StudentCode, semester, cancellationToken);
+        StudentByIdDataLoader studentLoader,
+        EnrollmentsByStudentIdDataLoader enrollmentLoader,
+        CourseByIdDataLoader courseLoader,
+        CancellationToken cancellationToken)
+    {
+        var semesterFilter = NormalizeFilter(semester);
+
+        // Đi qua DataLoader để cả danh sách sinh viên chỉ tốn 3 lời gọi gRPC batch,
+        // thay vì 3 lời gọi riêng cho từng sinh viên. Sinh viên được nạp lại đầy đủ vì
+        // đối tượng hiện tại có thể đã bị lược bớt field theo lựa chọn của client.
+        var studentTask = studentLoader.LoadAsync(Id, cancellationToken);
+        var enrollmentsTask = enrollmentLoader.LoadAsync(
+            new StudentEnrollmentFilterKey(Id, semesterFilter, null, null),
+            cancellationToken);
+        await Task.WhenAll(studentTask, enrollmentsTask);
+
+        var student = studentTask.Result;
+        if (student is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<Enrollment> enrollments = enrollmentsTask.Result ?? [];
+        var courseMap = new Dictionary<int, Course>();
+        var courseIds = enrollments.Select(e => e.CourseId).Distinct().ToArray();
+        if (courseIds.Length > 0)
+        {
+            foreach (var course in await courseLoader.LoadAsync(courseIds, cancellationToken))
+            {
+                if (course is not null)
+                {
+                    courseMap[course.Id] = course;
+                }
+            }
+        }
+
+        return AcademicAggregatorService.BuildStudentAcademicSummary(
+            student,
+            enrollments,
+            courseMap,
+            semesterFilter);
+    }
 
     private static string? NormalizeFilter(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -93,11 +132,33 @@ public sealed class Course
     }
 
     [GraphQLDescription("Thống kê sĩ số, điểm trung bình và tỷ lệ đạt của học phần (tổng hợp hai service).")]
-    public Task<CourseEnrollmentStats?> GetEnrollmentStatsAsync(
+    public async Task<CourseEnrollmentStats?> GetEnrollmentStatsAsync(
         string? semester,
-        [Service] AcademicAggregatorService aggregator,
-        CancellationToken cancellationToken) =>
-        aggregator.GetCourseEnrollmentStatsOptionalAsync(CourseCode, semester, cancellationToken);
+        CourseByIdDataLoader courseLoader,
+        EnrollmentsByCourseIdDataLoader enrollmentLoader,
+        CancellationToken cancellationToken)
+    {
+        var semesterFilter = string.IsNullOrWhiteSpace(semester) ? null : semester.Trim();
+
+        // Đi qua DataLoader để cả danh sách học phần chỉ tốn 2 lời gọi gRPC batch.
+        // Học phần được nạp lại đầy đủ vì đối tượng hiện tại có thể đã bị lược bớt field.
+        var courseTask = courseLoader.LoadAsync(Id, cancellationToken);
+        var enrollmentsTask = enrollmentLoader.LoadAsync(
+            new CourseEnrollmentFilterKey(Id, semesterFilter, null),
+            cancellationToken);
+        await Task.WhenAll(courseTask, enrollmentsTask);
+
+        var course = courseTask.Result;
+        if (course is null)
+        {
+            return null;
+        }
+
+        return AcademicAggregatorService.BuildCourseEnrollmentStats(
+            course,
+            enrollmentsTask.Result ?? [],
+            semesterFilter);
+    }
 }
 
 [GraphQLDescription("Bản ghi đăng ký học phần và kết quả học tập của sinh viên")]

@@ -70,61 +70,6 @@ public sealed class AcademicAggregatorService(
         return BuildStudentAcademicSummary(student, enrollments, courseMap, normalizedSemester);
     }
 
-    public async Task<StudentAcademicSummary?> GetStudentAcademicSummaryOptionalAsync(
-        string studentCode,
-        string? semester,
-        CancellationToken cancellationToken) =>
-        await GetStudentAcademicSummaryAsync(studentCode, semester, cancellationToken);
-
-    public async Task<CourseEnrollmentStats?> GetCourseEnrollmentStatsOptionalAsync(
-        string courseCode,
-        string? semester,
-        CancellationToken cancellationToken) =>
-        await GetCourseEnrollmentStatsAsync(courseCode, semester, cancellationToken);
-
-    public async Task<CourseEnrollmentStats> GetCourseEnrollmentStatsAsync(
-        string courseCode,
-        string? semester,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(courseCode))
-        {
-            throw new GatewayException(
-                "VALIDATION_ERROR",
-                "GraphQlGateway",
-                "InvalidArgument",
-                "courseCode is required.");
-        }
-
-        var normalizedCode = courseCode.Trim().ToUpperInvariant();
-        var normalizedSemester = string.IsNullOrWhiteSpace(semester) ? null : semester.Trim();
-
-        var courseReply = await executor.ExecuteReadAsync(
-            "CourseService",
-            nameof(CourseGrpc.CourseGrpcClient.GetCourseByCodeAsync),
-            opts => courseClient.GetCourseByCodeAsync(
-                new GetCourseByCodeRequest { CourseCode = normalizedCode },
-                opts).ResponseAsync,
-            cancellationToken);
-
-        var course = courseReply.Course.ToCourse();
-
-        var enrollmentsReply = await executor.ExecuteReadAsync(
-            "StudentService",
-            nameof(StudentGrpc.StudentGrpcClient.GetEnrollmentsByCourseIdsAsync),
-            opts => studentClient.GetEnrollmentsByCourseIdsAsync(
-                new GetEnrollmentsByCourseIdsRequest
-                {
-                    CourseIds = { course.Id },
-                    Semester = normalizedSemester ?? string.Empty
-                },
-                opts).ResponseAsync,
-            cancellationToken);
-
-        var enrollments = enrollmentsReply.Enrollments.Select(e => e.ToEnrollment()).ToList();
-        return BuildCourseEnrollmentStats(course, enrollments, normalizedSemester);
-    }
-
     public async Task<SemesterOverview> GetSemesterOverviewAsync(
         string semester,
         CancellationToken cancellationToken)
