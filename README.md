@@ -1,7 +1,15 @@
 # StudyPortal — Cổng Tra Cứu Dữ Liệu Học Tập Bằng GraphQL Trên Kiến Trúc Nhiều Service
 
-> **Học phần:** Phát triển ứng dụng phân tán — **Đề tài 19**  
-> **Công nghệ:** .NET 10 • C# • ASP.NET Core Minimal API • HotChocolate GraphQL • gRPC (HTTP/2) • EF Core • PostgreSQL 17 / SQLite • Docker Compose
+| Thông tin | |
+|---|---|
+| **Sinh viên thực hiện** | Nguyễn Hồng Phúc |
+| **Mã sinh viên** | DTC245200118 |
+| **Lớp** | CNTT K23A |
+| **Học phần** | Phát triển ứng dụng phân tán |
+| **Đề tài** | Đề tài 19 — Hệ thống tra cứu dữ liệu học tập bằng GraphQL |
+| **Tên dự án** | StudyPortal |
+| **Repository** | <https://github.com/dtc245200118-hub/PTUTPT> |
+| **Công nghệ** | .NET 10 • C# • ASP.NET Core Minimal API • HotChocolate GraphQL • gRPC (HTTP/2) • EF Core • PostgreSQL 17 / SQLite • Docker Compose |
 
 Hệ thống cổng tra cứu dữ liệu học tập cho phép client truy vấn linh hoạt bằng **GraphQL (`POST /graphql`)**, lựa chọn chính xác từng trường dữ liệu cần lấy, thực hiện truy vấn lồng nhau nhiều cấp và tổng hợp kết quả từ hai microservice độc lập (**Student Service** và **Course Service**) qua giao thức **gRPC**.
 
@@ -18,6 +26,7 @@ Hệ thống cổng tra cứu dữ liệu học tập cho phép client truy vấ
 7. [Chạy kiểm thử tự động](#7-chạy-kiểm-thử-tự-động)
 8. [Mẫu truy vấn & Mutation GraphQL](#8-mẫu-truy-vấn--mutation-graphql)
 9. [Kiểm thử chịu lỗi (Fault Tolerance)](#9-kiểm-thử-chịu-lỗi-fault-tolerance)
+10. [Vận hành nhanh và xử lý sự cố](#10-vận-hành-nhanh-và-xử-lý-sự-cố)
 
 ---
 
@@ -360,3 +369,22 @@ mutation {
    docker compose start course-service
    ```
    Gateway tự nối lại trong khoảng 1 giây sau khi `CourseService` sẵn sàng (cấu hình bằng `GrpcClient__MaxReconnectBackoffMs`), không cần khởi động lại bất kỳ container nào khác.
+
+---
+
+## 10. Vận hành nhanh và xử lý sự cố
+
+Dùng khi hệ thống đã được build một lần trên máy (ví dụ trước buổi trình bày). Image đã có sẵn nên các lệnh dưới đây không cần Internet.
+
+| Việc cần làm | Lệnh / thao tác |
+|---|---|
+| Khởi động lại hệ thống đã build | `docker compose up -d` |
+| Kiểm tra cả 6 container `healthy` | `docker compose ps` |
+| Kiểm tra Gateway và hai service nội bộ | mở `http://localhost:5080/health`, kết quả mong đợi `"status":"Healthy"` |
+| Đưa dữ liệu về trạng thái seed ban đầu | `docker compose down -v` rồi `docker compose up -d` |
+| Theo dõi log của một request theo `CorrelationId` | `docker compose logs -f graphql-gateway student-service course-service` |
+| Cổng `5000` hoặc `5080` đang bị chương trình khác dùng | đổi `WEB_CLIENT_PORT` / `GRAPHQL_GATEWAY_PORT` trong `.env` rồi `docker compose up -d` |
+
+- **Tự chạy lại cùng Docker**: các container dùng `restart: unless-stopped`, nên khi Docker Desktop khởi động lại, cả 6 container tự bật và phục vụ được ngay mà không cần gõ lệnh (miễn là trước đó chưa `docker compose down`).
+- **Không phụ thuộc thứ tự khởi động**: `StudentService` và `CourseService` tự thử lại kết nối database, Gateway tự nối lại gRPC. Khi cả 6 container bật cùng lúc, kể cả khi database lên sau các service 35 giây, hệ thống hoạt động đầy đủ chỉ vài giây sau khi database sẵn sàng.
+- **Không cần mạng khi chạy**: Web Portal và GraphQL IDE không tải tài nguyên nào từ Internet.
