@@ -6,19 +6,14 @@ Tài liệu này mô tả chi tiết kiến trúc phân tán, sơ đồ giao ti�
 
 ## 1. Sơ đồ kiến trúc phân tán (Container & Network)
 
-![Kiến trúc tổng thể hệ thống StudyPortal GraphQL & gRPC](images/system-architecture.jpg)
+![Kiến trúc tổng thể hệ thống StudyPortal](images/system-architecture.png)
 
-```mermaid
-flowchart LR
-    Client["Web Client / GraphQL Client\n(Port 5000)"] -->|"HTTP POST /graphql\n(X-Correlation-Id)"| Gateway["GraphQlGateway\nASP.NET Core Minimal API + HotChocolate\n(Port 5080)"]
-    Gateway -->|"gRPC HTTP/2 (Port 5001)\nx-correlation-id"| StudentSvc["StudentService\nASP.NET Core Minimal API + gRPC\n(gRPC: 5001, Health: 5101)"]
-    Gateway -->|"gRPC HTTP/2 (Port 5002)\nx-correlation-id"| CourseSvc["CourseService\nASP.NET Core Minimal API + gRPC\n(gRPC: 5002, Health: 5102)"]
-    StudentSvc -->|"EF Core / Npgsql"| StudentDB[("Student DB\nPostgreSQL 17")]
-    CourseSvc -->|"EF Core / Npgsql"| CourseDB[("Course DB\nPostgreSQL 17")]
-```
+*Hình 1. Kiến trúc tổng thể: các thành phần và các kết nối giao thức. File gốc chỉnh sửa được: [images/system-architecture.svg](images/system-architecture.svg).*
+
+Các số 1–6 trên hình là thứ tự xử lý một truy vấn lồng nhau, được trình bày chi tiết ở mục 2. Mọi kết nối đều đồng bộ theo kiểu yêu cầu – phản hồi; hệ thống không dùng hàng đợi thông điệp.
 
 ### Nguyên tắc tách biệt dữ liệu (Database-per-Service)
-- **`StudentService`** sở hữu độc quyền `Student DB` (bảng `students` và `enrollments`). Mỗi bản ghi đăng ký chỉ lưu tham chiếu logic `course_id` và `course_code`, **không join trực tiếp** sang `Course DB`.
+- **`StudentService`** sở hữu độc quyền `Student DB` (bảng `students` và `enrollments`). Mỗi bản ghi đăng ký chỉ lưu tham chiếu logic `CourseId` và `CourseCode`, **không join trực tiếp** sang `Course DB`.
 - **`CourseService`** sở hữu độc quyền `Course DB` (bảng `courses`).
 - Mọi thao tác kết hợp thông tin sinh viên và thông tin học phần đều được thực hiện tại **`GraphQlGateway`** thông qua gRPC.
 
