@@ -1,0 +1,247 @@
+schema {
+  query: StudyQuery
+  mutation: StudyMutation
+}
+
+"Thông tin học phần từ Course Service"
+type Course {
+  "Danh sách lượt đăng ký học phần này từ Student Service, hỗ trợ lọc theo học kỳ và trạng thái."
+  enrollments(semester: String status: EnrollmentStatus): [Enrollment!] @cost(weight: "10")
+  "Thống kê sĩ số, điểm trung bình và tỷ lệ đạt của học phần (tổng hợp hai service)."
+  enrollmentStats(semester: String): CourseEnrollmentStats @cost(weight: "10")
+  id: Int!
+  courseCode: String!
+  title: String!
+  credits: Int!
+  department: String!
+  instructor: String!
+  semesterOffered: String!
+  maxCapacity: Int!
+  description: String!
+  isActive: Boolean!
+}
+
+"Thống kê đăng ký và kết quả học tập của một học phần"
+type CourseEnrollmentStats {
+  courseCode: String!
+  title: String!
+  credits: Int!
+  maxCapacity: Int!
+  semesterFilter: String
+  enrolledCount: Int!
+  completedCount: Int!
+  droppedCount: Int!
+  failedCount: Int!
+  remainingSeats: Int!
+  averageTotalScore: Float
+}
+
+type CoursePayload {
+  course: Course!
+  message: String!
+}
+
+type EnrollStudentPayload {
+  enrollment: Enrollment!
+  student: Student!
+  course: Course!
+  message: String!
+}
+
+"Bản ghi đăng ký học phần và kết quả học tập của sinh viên"
+type Enrollment {
+  "Thông tin sinh viên tương ứng từ Student Service."
+  student: Student @cost(weight: "10")
+  "Thông tin học phần tương ứng từ Course Service."
+  course: Course @cost(weight: "10")
+  id: Int!
+  studentId: Int!
+  courseId: Int!
+  courseCode: String!
+  semester: String!
+  status: EnrollmentStatus!
+  midtermScore: Float
+  finalScore: Float
+  totalScore: Float
+  gradePoint: Float
+  letterGrade: String
+  enrolledAt: DateTime!
+}
+
+"Báo cáo tổng quan toàn học kỳ tổng hợp dữ liệu từ Student Service và Course Service"
+type SemesterOverview {
+  semester: String!
+  totalEnrollments: Int!
+  distinctStudents: Int!
+  distinctCourses: Int!
+  averageScore: Float
+  passRatePercent: Float
+  courseBreakdowns: [CourseEnrollmentStats!]!
+}
+
+"Thông tin sinh viên từ Student Service"
+type Student {
+  "Danh sách đăng ký học phần của sinh viên, hỗ trợ lọc theo học kỳ, mã học phần và trạng thái."
+  enrollments(semester: String courseCode: String status: EnrollmentStatus): [Enrollment!] @cost(weight: "10")
+  "Tổng hợp kết quả học tập (tín chỉ, GPA hệ 4 & hệ 10, xếp loại) kết hợp từ Student Service và Course Service."
+  academicSummary(semester: String): StudentAcademicSummary @cost(weight: "10")
+  id: Int!
+  studentCode: String!
+  fullName: String!
+  email: String!
+  major: String!
+  cohortYear: Int!
+  academicStatus: StudentAcademicStatus!
+}
+
+"Bảng điểm tổng hợp của sinh viên kết hợp dữ liệu từ Student Service và Course Service"
+type StudentAcademicSummary {
+  studentCode: String!
+  fullName: String!
+  major: String!
+  semesterFilter: String
+  totalCourses: Int!
+  completedCourses: Int!
+  enrolledCourses: Int!
+  droppedCourses: Int!
+  failedCourses: Int!
+  registeredCredits: Int!
+  earnedCredits: Int!
+  gpaScale4: Float!
+  gpaScale10: Float!
+  academicStanding: String!
+  courseDetails: [TranscriptItem!]!
+}
+
+type StudentPayload {
+  student: Student!
+  message: String!
+}
+
+"GraphQL Mutations điều phối cập nhật dữ liệu xuống Student Service và Course Service qua gRPC"
+type StudyMutation {
+  "Đăng ký học phần cho sinh viên: kiểm tra học phần & sĩ số tại Course Service và Student Service trước khi ghi nhận đăng ký."
+  enrollStudent(input: EnrollStudentInput!): EnrollStudentPayload! @cost(weight: "10")
+  "Cập nhật điểm giữa kỳ & cuối kỳ cho lượt đăng ký, tự động tính điểm tổng kết, GPA hệ 4 và điểm chữ."
+  updateEnrollmentGrade(input: UpdateEnrollmentGradeInput!): UpdateEnrollmentPayload! @cost(weight: "10")
+  "Cập nhật trạng thái đăng ký học phần (Enrolled, Completed, Dropped, Failed)."
+  updateEnrollmentStatus(input: UpdateEnrollmentStatusInput!): UpdateEnrollmentPayload! @cost(weight: "10")
+  "Tạo mới hồ sơ sinh viên trong Student Service."
+  createStudent(input: CreateStudentInput!): StudentPayload! @cost(weight: "10")
+  "Tạo mới học phần trong Course Service."
+  createCourse(input: CreateCourseInput!): CoursePayload! @cost(weight: "10")
+  "Cập nhật sĩ số tối đa của học phần trong Course Service."
+  updateCourseCapacity(input: UpdateCourseCapacityInput!): CoursePayload! @cost(weight: "10")
+}
+
+"GraphQL Query Gateway tổng hợp dữ liệu học tập từ Student Service và Course Service qua gRPC"
+type StudyQuery {
+  "Tra cứu danh sách sinh viên (từ Student Service), hỗ trợ lọc theo ngành, trạng thái học vụ hoặc từ khóa."
+  students(major: String academicStatus: StudentAcademicStatus keyword: String): [Student!]! @cost(weight: "10")
+  "Tra cứu một sinh viên theo mã sinh viên (studentCode) hoặc id."
+  student(studentCode: String id: Int): Student! @cost(weight: "10")
+  "Tra cứu danh sách học phần (từ Course Service), hỗ trợ lọc theo học kỳ, khoa\/bộ môn, từ khóa hoặc trạng thái mở lớp."
+  courses(semester: String department: String keyword: String isActive: Boolean): [Course!]! @cost(weight: "10")
+  "Tra cứu thông tin một học phần theo mã học phần (courseCode) hoặc id."
+  course(courseCode: String id: Int): Course! @cost(weight: "10")
+  "Tra cứu danh sách đăng ký học phần, lọc theo mã sinh viên, mã học phần, học kỳ hoặc trạng thái."
+  enrollments(studentCode: String courseCode: String semester: String status: EnrollmentStatus): [Enrollment!]! @cost(weight: "10")
+  "Truy vấn tổng hợp liên service: kết hợp thông tin sinh viên + kết quả đăng ký (Student Service) và số tín chỉ học phần (Course Service) để tính GPA và bảng điểm."
+  studentAcademicSummary(studentCode: String! semester: String): StudentAcademicSummary! @cost(weight: "10")
+  "Truy vấn tổng hợp toàn học kỳ: kết hợp thống kê lượt đăng ký từ Student Service với danh mục học phần từ Course Service."
+  semesterOverview(semester: String!): SemesterOverview! @cost(weight: "10")
+}
+
+"Chi tiết một học phần trong bảng điểm tổng hợp"
+type TranscriptItem {
+  enrollmentId: Int!
+  courseCode: String!
+  courseTitle: String!
+  credits: Int!
+  department: String!
+  semester: String!
+  status: EnrollmentStatus!
+  midtermScore: Float
+  finalScore: Float
+  totalScore: Float
+  gradePoint: Float
+  letterGrade: String
+}
+
+type UpdateEnrollmentPayload {
+  enrollment: Enrollment!
+  message: String!
+}
+
+input CreateCourseInput {
+  courseCode: String!
+  title: String!
+  credits: Int!
+  department: String!
+  instructor: String!
+  semesterOffered: String!
+  maxCapacity: Int!
+  description: String! = ""
+  isActive: Boolean! = true
+}
+
+input CreateStudentInput {
+  studentCode: String!
+  fullName: String!
+  email: String!
+  major: String!
+  cohortYear: Int!
+  academicStatus: StudentAcademicStatus! = ACTIVE
+}
+
+input EnrollStudentInput {
+  "Mã sinh viên, ví dụ SV001"
+  studentCode: String!
+  "Mã học phần, ví dụ IT4010"
+  courseCode: String!
+  "Học kỳ đăng ký, ví dụ 2025-2026-2"
+  semester: String!
+}
+
+input UpdateCourseCapacityInput {
+  courseCode: String!
+  maxCapacity: Int!
+}
+
+input UpdateEnrollmentGradeInput {
+  "ID bản ghi đăng ký học phần"
+  enrollmentId: Int!
+  "Điểm giữa kỳ (0 - 10, trọng số 40%)"
+  midtermScore: Float!
+  "Điểm cuối kỳ (0 - 10, trọng số 60%)"
+  finalScore: Float!
+}
+
+input UpdateEnrollmentStatusInput {
+  "ID bản ghi đăng ký học phần"
+  enrollmentId: Int!
+  "Trạng thái mới của lượt đăng ký"
+  status: EnrollmentStatus!
+}
+
+enum EnrollmentStatus {
+  ENROLLED
+  COMPLETED
+  DROPPED
+  FAILED
+}
+
+enum StudentAcademicStatus {
+  ACTIVE
+  ON_LEAVE
+  GRADUATED
+}
+
+"The purpose of the `cost` directive is to define a `weight` for GraphQL types, fields, and arguments. Static analysis can use these weights when calculating the overall cost of a query or response."
+directive @cost("The `weight` argument defines what value to add to the overall cost for every appearance, or possible appearance, of a type, field, argument, etc." weight: String!) on SCALAR | OBJECT | FIELD_DEFINITION | ARGUMENT_DEFINITION | ENUM | INPUT_FIELD_DEFINITION
+
+"The `@specifiedBy` directive is used within the type system definition language to provide a URL for specifying the behavior of custom scalar definitions."
+directive @specifiedBy("The specifiedBy URL points to a human-readable specification. This field will only read a result for scalar types." url: String!) on SCALAR
+
+"The `DateTime` scalar represents an ISO-8601 compliant date time type."
+scalar DateTime @specifiedBy(url: "https:\/\/www.graphql-scalars.com\/date-time")

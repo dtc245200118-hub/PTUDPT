@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" viewBox="0 0 1100 760" font-family="'Segoe UI', Arial, Helvetica, sans-serif">
+  <title>Kiến trúc tổng thể hệ thống StudyPortal</title>
+  <defs>
+    <marker id="arrow-http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arrow-grpc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-sql" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/>
+    </marker>
+
+    <!-- Biểu tượng máy chủ -->
+    <g id="icon-server" fill="none" stroke="#1e2f6f" stroke-width="2.2">
+      <rect x="0" y="0" width="40" height="13" rx="3"/>
+      <rect x="0" y="17" width="40" height="13" rx="3"/>
+      <rect x="0" y="34" width="40" height="13" rx="3"/>
+      <g fill="#1e2f6f" stroke="none">
+        <circle cx="8" cy="6.5" r="2"/><circle cx="15" cy="6.5" r="2"/>
+        <circle cx="8" cy="23.5" r="2"/><circle cx="15" cy="23.5" r="2"/>
+        <circle cx="8" cy="40.5" r="2"/><circle cx="15" cy="40.5" r="2"/>
+      </g>
+    </g>
+    <!-- Biểu tượng bánh răng -->
+    <g id="icon-gear">
+      <circle r="9.5" fill="none" stroke="#1e2f6f" stroke-width="5.5" stroke-dasharray="3.73 3.73"/>
+      <circle r="8" fill="#1e2f6f"/>
+      <circle r="3.2" fill="#ffffff"/>
+    </g>
+    <!-- Biểu tượng quả địa cầu -->
+    <g id="icon-globe" fill="none" stroke="#1e2f6f" stroke-width="1.8">
+      <circle r="11" fill="#ffffff"/>
+      <ellipse rx="4.6" ry="11"/>
+      <path d="M-11,0 H11 M-9.6,-5.2 H9.6 M-9.6,5.2 H9.6"/>
+    </g>
+    <!-- Biểu tượng cơ sở dữ liệu -->
+    <g id="icon-db" fill="#1e2f6f">
+      <path d="M0,8 C0,-2.7 44,-2.7 44,8 V44 C44,54.7 0,54.7 0,44 Z"/>
+      <path d="M0,20 C0,30.7 44,30.7 44,20 M0,32 C0,42.7 44,42.7 44,32" fill="none" stroke="#ffffff" stroke-width="2.6"/>
+      <ellipse cx="22" cy="8" rx="22" ry="8" fill="#3b4f9a"/>
+    </g>
+  </defs>
+
+  <!-- Khung ngoài -->
+  <rect x="8" y="8" width="1084" height="744" rx="14" fill="#ffffff" stroke="#1e2f6f" stroke-width="2"/>
+
+  <!-- Tiêu đề -->
+  <rect x="390" y="22" width="320" height="56" rx="6" fill="#1e2f6f"/>
+  <text x="550" y="61" text-anchor="middle" font-size="33" font-weight="700" fill="#ffffff">StudyPortal</text>
+  <text x="550" y="101" text-anchor="middle" font-size="15" fill="#475569">Đề tài 19 — Hệ thống tra cứu dữ liệu học tập bằng GraphQL</text>
+
+  <!-- Vùng Docker network -->
+  <path d="M267,116 H1060 a12,12 0 0 1 12,12 V722 a12,12 0 0 1 -12,12 H542 a12,12 0 0 1 -12,-12 V334 a12,12 0 0 0 -12,-12 H267 a12,12 0 0 1 -12,-12 V128 a12,12 0 0 1 12,-12 Z"
+        fill="#f1f5fb" stroke="#c3cee3" stroke-width="1.5"/>
+  <text x="272" y="138" font-size="13" font-weight="600" fill="#52607a">Docker Compose · network studyportal-net</text>
+
+  <!-- ===== Thành phần ===== -->
+  <!-- Máy khách -->
+  <rect x="30" y="152" width="150" height="150" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="2.2"/>
+  <g transform="translate(73,172)">
+    <rect x="0" y="0" width="64" height="44" rx="4" fill="#1e2f6f"/>
+    <rect x="5" y="5" width="54" height="34" rx="2" fill="#ffffff"/>
+    <rect x="27" y="44" width="10" height="9" fill="#1e2f6f"/>
+    <rect x="15" y="53" width="34" height="5" rx="2" fill="#1e2f6f"/>
+  </g>
+  <text x="105" y="258" text-anchor="middle" font-size="18" font-weight="700" fill="#111827">Máy khách</text>
+  <text x="105" y="280" text-anchor="middle" font-size="13.5" fill="#475569">Trình duyệt</text>
+
+  <!-- WebClient -->
+  <rect x="275" y="152" width="180" height="150" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="2.2"/>
+  <text x="365" y="182" text-anchor="middle" font-size="18" font-weight="700" fill="#111827">WebClient</text>
+  <use href="#icon-server" x="338" y="196"/>
+  <use href="#icon-globe" x="384" y="238"/>
+  <text x="365" y="270" text-anchor="middle" font-size="13.5" fill="#475569">Web App · cổng 5000</text>
+  <text x="365" y="289" text-anchor="middle" font-size="12.5" fill="#64748b">Giao diện + /api/graphql</text>
+
+  <!-- GraphQlGateway -->
+  <rect x="600" y="152" width="400" height="150" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="2.2"/>
+  <use href="#icon-server" x="622" y="172"/>
+  <use href="#icon-gear" x="670" y="214"/>
+  <text x="700" y="191" font-size="20" font-weight="700" fill="#111827">GraphQlGateway</text>
+  <text x="700" y="213" font-size="13.5" fill="#475569">GraphQL API · POST /graphql · cổng 5080</text>
+  <text x="700" y="232" font-size="12.5" fill="#64748b">Không có database riêng</text>
+  <g font-size="12.5" font-weight="600" fill="#1e2f6f" text-anchor="middle">
+    <rect x="618" y="256" width="96" height="28" rx="14" fill="#e8edfa" stroke="#b9c6ea"/>
+    <text x="666" y="275">Chọn field</text>
+    <rect x="724" y="256" width="150" height="28" rx="14" fill="#e8edfa" stroke="#b9c6ea"/>
+    <text x="799" y="275">DataLoader (gom gRPC)</text>
+    <rect x="884" y="256" width="98" height="28" rx="14" fill="#e8edfa" stroke="#b9c6ea"/>
+    <text x="933" y="275">Ánh xạ lỗi</text>
+  </g>
+
+  <!-- StudentService -->
+  <rect x="550" y="392" width="220" height="130" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="2.2"/>
+  <use href="#icon-server" x="568" y="416"/>
+  <use href="#icon-gear" x="614" y="458"/>
+  <text x="634" y="430" font-size="17" font-weight="700" fill="#111827">StudentService</text>
+  <text x="634" y="452" font-size="13.5" fill="#475569">gRPC · cổng 5001</text>
+  <text x="568" y="497" font-size="12.5" fill="#64748b">Sinh viên, đăng ký học phần, điểm</text>
+
+  <!-- CourseService -->
+  <rect x="830" y="392" width="220" height="130" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="2.2"/>
+  <use href="#icon-server" x="848" y="416"/>
+  <use href="#icon-gear" x="894" y="458"/>
+  <text x="914" y="430" font-size="17" font-weight="700" fill="#111827">CourseService</text>
+  <text x="914" y="452" font-size="13.5" fill="#475569">gRPC · cổng 5002</text>
+  <text x="848" y="497" font-size="12.5" fill="#64748b">Danh mục học phần</text>
+
+  <!-- Student DB -->
+  <rect x="560" y="602" width="200" height="112" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="2.2"/>
+  <use href="#icon-db" x="578" y="630"/>
+  <text x="636" y="640" font-size="17" font-weight="700" fill="#111827">Student DB</text>
+  <text x="636" y="661" font-size="13.5" fill="#475569">PostgreSQL 17</text>
+  <text x="636" y="680" font-size="12.5" fill="#64748b">students,</text>
+  <text x="636" y="696" font-size="12.5" fill="#64748b">enrollments</text>
+
+  <!-- Course DB -->
+  <rect x="840" y="602" width="200" height="112" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="2.2"/>
+  <use href="#icon-db" x="858" y="630"/>
+  <text x="916" y="640" font-size="17" font-weight="700" fill="#111827">Course DB</text>
+  <text x="916" y="661" font-size="13.5" fill="#475569">PostgreSQL 17</text>
+  <text x="916" y="680" font-size="12.5" fill="#64748b">courses</text>
+
+  <!-- ===== Kết nối ===== -->
+  <!-- 1: Máy khách -> WebClient -->
+  <line x1="180" y1="227" x2="273" y2="227" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arrow-http)"/>
+  <circle cx="200" cy="205" r="12" fill="#1e2f6f"/>
+  <text x="200" y="210" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
+  <text x="217" y="210" font-size="14" font-weight="700" fill="#1d4ed8">HTTP</text>
+
+  <!-- 2: WebClient -> Gateway -->
+  <line x1="455" y1="227" x2="598" y2="227" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arrow-http)"/>
+  <circle cx="474" cy="205" r="12" fill="#1e2f6f"/>
+  <text x="474" y="210" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
+  <text x="491" y="210" font-size="14" font-weight="700" fill="#1d4ed8">HTTP/GraphQL</text>
+  <text x="527" y="247" text-anchor="middle" font-size="12.5" fill="#475569">POST /graphql</text>
+
+  <!-- 3: Gateway -> StudentService -->
+  <line x1="660" y1="302" x2="660" y2="390" stroke="#ea580c" stroke-width="2.4" marker-end="url(#arrow-grpc)"/>
+  <circle cx="660" cy="346" r="12" fill="#1e2f6f" stroke="#ffffff" stroke-width="2"/>
+  <text x="660" y="351" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
+  <text x="680" y="351" font-size="14" font-weight="700" fill="#ea580c">gRPC/Protobuf</text>
+
+  <!-- 5: Gateway -> CourseService -->
+  <line x1="940" y1="302" x2="940" y2="390" stroke="#ea580c" stroke-width="2.4" marker-end="url(#arrow-grpc)"/>
+  <circle cx="940" cy="346" r="12" fill="#1e2f6f" stroke="#ffffff" stroke-width="2"/>
+  <text x="940" y="351" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
+  <text x="920" y="351" text-anchor="end" font-size="14" font-weight="700" fill="#ea580c">gRPC/Protobuf</text>
+
+  <!-- 4: StudentService -> Student DB -->
+  <line x1="660" y1="522" x2="660" y2="600" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arrow-sql)"/>
+  <circle cx="660" cy="561" r="12" fill="#1e2f6f" stroke="#ffffff" stroke-width="2"/>
+  <text x="660" y="566" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
+  <text x="680" y="566" font-size="14" font-weight="700" fill="#0f766e">SQL <tspan font-size="12.5" font-weight="400" fill="#475569">· EF Core</tspan></text>
+
+  <!-- 6: CourseService -> Course DB -->
+  <line x1="940" y1="522" x2="940" y2="600" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arrow-sql)"/>
+  <circle cx="940" cy="561" r="12" fill="#1e2f6f" stroke="#ffffff" stroke-width="2"/>
+  <text x="940" y="566" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">6</text>
+  <text x="920" y="566" text-anchor="end" font-size="14" font-weight="700" fill="#0f766e">SQL <tspan font-size="12.5" font-weight="400" fill="#475569">· EF Core</tspan></text>
+
+  <!-- ===== Chú giải ===== -->
+  <rect x="30" y="352" width="470" height="382" rx="10" fill="#ffffff" stroke="#1e2f6f" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="50" y="382" font-size="15" font-weight="700" fill="#111827">Chú giải</text>
+
+  <line x1="50" y1="410" x2="120" y2="410" stroke="#1d4ed8" stroke-width="2.6"/>
+  <text x="136" y="415" font-size="13.5" font-weight="600" fill="#1d4ed8">HTTP / GraphQL (JSON)</text>
+
+  <line x1="50" y1="440" x2="120" y2="440" stroke="#ea580c" stroke-width="2.6"/>
+  <text x="136" y="445" font-size="13.5" font-weight="600" fill="#ea580c">gRPC / Protobuf (HTTP/2)</text>
+
+  <line x1="50" y1="470" x2="120" y2="470" stroke="#0f766e" stroke-width="2.6"/>
+  <text x="136" y="475" font-size="13.5" font-weight="600" fill="#0f766e">SQL (EF Core · Npgsql)</text>
+
+  <rect x="50" y="490" width="70" height="20" rx="5" fill="#f1f5fb" stroke="#c3cee3" stroke-width="1.5"/>
+  <text x="136" y="505" font-size="13.5" fill="#334155">Các container trong cùng Docker network</text>
+
+  <line x1="50" y1="530" x2="460" y2="530" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="50" y="554" font-size="13.5" font-weight="700" fill="#111827">Luồng xử lý một truy vấn lồng nhau</text>
+  <g font-size="13" fill="#334155">
+    <circle cx="60" cy="577" r="10" fill="#1e2f6f"/>
+    <text x="60" y="581.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">1</text>
+    <text x="80" y="581.5">Trình duyệt gửi truy vấn tới WebClient</text>
+
+    <circle cx="60" cy="603" r="10" fill="#1e2f6f"/>
+    <text x="60" y="607.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">2</text>
+    <text x="80" y="607.5">WebClient chuyển tiếp tới GraphQL API</text>
+
+    <circle cx="60" cy="629" r="10" fill="#1e2f6f"/>
+    <text x="60" y="633.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">3</text>
+    <circle cx="84" cy="629" r="10" fill="#1e2f6f"/>
+    <text x="84" y="633.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">4</text>
+    <text x="104" y="633.5">Lấy sinh viên và đăng ký từ StudentService</text>
+
+    <circle cx="60" cy="655" r="10" fill="#1e2f6f"/>
+    <text x="60" y="659.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">5</text>
+    <circle cx="84" cy="655" r="10" fill="#1e2f6f"/>
+    <text x="84" y="659.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">6</text>
+    <text x="104" y="659.5">Lấy học phần tương ứng từ CourseService</text>
+  </g>
+  <text x="50" y="690" font-size="12.5" fill="#64748b">Mọi kết nối đều đồng bộ (yêu cầu – phản hồi). Mũi tên chỉ chiều gọi;</text>
+  <text x="50" y="708" font-size="12.5" fill="#64748b">kết quả trả về trên chính kết nối đó và được ghép lại tại GraphQL API.</text>
+</svg>
